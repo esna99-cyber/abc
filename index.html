@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>第十一课《熊猫很可爱》- 带拼音课堂互动游戏</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap');
+        
+        body {
+            font-family: 'Fredoka', system-ui, -apple-system, sans-serif;
+            background-color: #f0fdf4;
+        }
+
+        /* Ruby Pinyin styling */
+        ruby {
+            ruby-position: over;
+            margin: 0 1px;
+        }
+        rt {
+            font-size: 0.65em;
+            font-weight: 600;
+            line-height: 1.1;
+            color: #047857; /* Emerald green tone for pinyin */
+        }
+        .dark-rt rt {
+            color: #fde047; /* Yellow tone on dark bg */
+        }
+
+        .tab-active {
+            background-color: #059669;
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .shake {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+
+        .bounce-in {
+            animation: bounceIn 0.6s ease-out forwards;
+        }
+
+        @keyframes bounceIn {
+            0% { opacity: 0; transform: scale(0.3); }
+            50% { opacity: 1; transform: scale(1.05); }
+            70% { transform: scale(0.9); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        canvas {
+            touch-action: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 flex flex-col justify-between">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-emerald-700 text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center">
+            <div class="flex items-center gap-3">
+                <span class="text-3xl">🐼</span>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-bold tracking-wide dark-rt">
+                        <ruby>第<rt>dì</rt></ruby><ruby>十<rt>shí</rt></ruby><ruby>一<rt>yī</rt></ruby><ruby>课<rt>kè</rt></ruby>《<ruby>熊<rt>xióng</rt></ruby><ruby>猫<rt>māo</rt></ruby><ruby>很<rt>hěn</rt></ruby><ruby>可<rt>kě</rt></ruby><ruby>爱<rt>ài</rt></ruby>》
+                    </h1>
+                    <p class="text-xs text-emerald-200">Saudi Arabia Grade 7 Chinese Interactive Class</p>
+                </div>
+            </div>
+
+            <!-- Reward Score Counter -->
+            <div class="flex items-center bg-emerald-800 px-4 py-1.5 rounded-full border border-emerald-500/50 shadow-inner mt-2 sm:mt-0">
+                <i class="fa-solid fa-star text-amber-400 text-xl mr-2 animate-pulse"></i>
+                <span class="text-xs md:text-sm font-semibold mr-2 dark-rt">
+                    <ruby>熊<rt>xióng</rt></ruby><ruby>猫<rt>māo</rt></ruby><ruby>勋<rt>xūn</rt></ruby><ruby>章<rt>zhāng</rt></ruby>:
+                </span>
+                <span id="star-count" class="text-2xl font-bold text-amber-300">0</span>
+            </div>
+        </div>
+
+        <!-- Tab Navigation -->
+        <div class="bg-emerald-800/60 border-t border-emerald-600/40">
+            <div class="max-w-7xl mx-auto px-2 flex justify-start md:justify-center overflow-x-auto gap-1 py-1.5 text-sm md:text-base">
+                <button onclick="switchTab('tab-draw')" id="btn-tab-draw" class="tab-btn tab-active px-3 py-2 rounded-lg font-medium transition flex items-center gap-1.5 whitespace-nowrap">
+                    <i class="fa-solid fa-palette"></i> 1. <ruby>画<rt>huà</rt></ruby><ruby>熊<rt>xióng</rt></ruby><ruby>猫<rt>māo</rt></ruby><ruby>破<rt>pò</rt></ruby><ruby>冰<rt>bīng</rt></ruby>
+                </button>
+                <button onclick="switchTab('tab-count')" id="btn-tab-count" class="tab-btn px-3 py-2 rounded-lg font-medium hover:bg-emerald-700/50 transition flex items-center gap-1.5 whitespace-nowrap">
+                    <i class="fa-solid fa-calculator"></i> 2. <ruby>数<rt>shǔ</rt></ruby><ruby>一<rt>yī</rt></ruby><ruby>数<rt>shǔ</rt></ruby><ruby>动<rt>dòng</rt></ruby><ruby>物<rt>wù</rt></ruby>
+                </button>
+                <button onclick="switchTab('tab-grammar')" id="btn-tab-grammar" class="tab-btn px-3 py-2 rounded-lg font-medium hover:bg-emerald-700/50 transition flex items-center gap-1.5 whitespace-nowrap">
+                    <i class="fa-solid fa-lightbulb"></i> 3. <ruby>语<rt>yǔ</rt></ruby><ruby>法<rt>fǎ</rt></ruby><ruby>避<rt>bì</rt></ruby><ruby>坑<rt>kēng</rt></ruby>
+                </button>
+                <button onclick="switchTab('tab-match')" id="btn-tab-match" class="tab-btn px-3 py-2 rounded-lg font-medium hover:bg-emerald-700/50 transition flex items-center gap-1.5 whitespace-nowrap">
+                    <i class="fa-solid fa-gamepad"></i> 4. <ruby>快<rt>kuài</rt></ruby><ruby>速<rt>sù</rt></ruby><ruby>对<rt>duì</rt></ruby><ruby>对<rt>duì</rt></ruby><ruby>碰<rt>pèng</rt></ruby>
+                </button>
+                <button onclick="switchTab('tab-quiz')" id="btn-tab-quiz" class="tab-btn px-3 py-2 rounded-lg font-medium hover:bg-emerald-700/50 transition flex items-center gap-1.5 whitespace-nowrap">
+                    <i class="fa-solid fa-trophy"></i> 5. <ruby>问<rt>wèn</rt></ruby><ruby>答<rt>dá</rt></ruby><ruby>闯<rt>chuǎng</rt></ruby><ruby>关<rt>guān</rt></ruby>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-6xl mx-auto px-4 py-6 flex-grow w-full">
+
+        <!-- TAB 1: 简笔画破冰 -->
+        <section id="tab-draw" class="tab-content block">
+            <div class="bg-white rounded-2xl p-6 shadow-md border border-emerald-100 grid md:grid-cols-12 gap-6">
+                <!-- Instruction Panel -->
+                <div class="md:col-span-5 flex flex-col justify-between">
+                    <div>
+                        <div class="inline-block px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs font-semibold mb-3">
+                            Step-by-Step Drawing
+                        </div>
+                        <h2 class="text-2xl font-bold text-slate-800 mb-2">
+                            🎨 <ruby>一<rt>yì</rt></ruby><ruby>起<rt>qǐ</rt></ruby><ruby>画<rt>huà</rt></ruby><ruby>熊<rt>xióng</rt></ruby><ruby>猫<rt>māo</rt></ruby> (Draw a Panda)
+                        </h2>
+                        <p class="text-slate-600 text-sm mb-4">
+                            <ruby>跟<rt>gēn</rt></ruby><ruby>着<rt>zhe</rt></ruby><ruby>提<rt>tí</rt></ruby><ruby>示<rt>shì</rt></ruby><ruby>画<rt>huà</rt></ruby><ruby>出<rt>chū</rt></ruby><ruby>可<rt>kě</rt></ruby><ruby>爱<rt>ài</rt></ruby><ruby>的<rt>de</rt></ruby><ruby>熊<rt>xióng</rt></ruby><ruby>猫<rt>māo</rt></ruby>！
+                        </p>
+
+                        <!-- Guided Steps -->
+                        <div class="space-y-3">
+                            <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-start gap-3">
+                                <span class="bg-emerald-600 text-white w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">1</span>
+                                <div>
+                                    <p class="font-bold text-slate-800 text-sm">Step 1: <ruby>画<rt>huà</rt></ruby><ruby>头<rt>tóu</rt></ruby> (Head)</p>
+                                    <p class="text-xs text-slate-500"><ruby>画<rt>huà</rt></ruby><ruby>一<rt>yí</rt></ruby><ruby>个<rt>gè</rt></ruby><ruby>大<rt>dà</rt></ruby><ruby>圆<rt>yuán</rt></ruby><ruby>圈<rt>quān</rt></ruby>。</p>
+                                </div>
+                            </div>
+                            <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-start gap-3">
+                                <span class="bg-emerald-600 text-white w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">2</span>
+                                <div>
+                                    <p class="font-bold text-slate-800 text-sm">Step 2: <ruby>耳<rt>ěr</rt></ruby><ruby>朵<rt>duo</rt></ruby><ruby>与<rt>yǔ</rt></ruby><ruby>眼<rt>yǎn</rt></ruby><ruby>圈<rt>quān</rt></ruby> (Ears & Eyes)</p>
+                                    <p class="text-xs text-slate-500"><ruby>画<rt>huà</rt></ruby><ruby>黑<rt>hēi</rt></ruby><ruby>耳<rt>ěr</rt></ruby><ruby>朵<rt>duo</rt></ruby><ruby>和<rt>hé</rt></ruby><ruby>黑<rt>hēi</rt></ruby><ruby>眼<rt>yǎn</rt></ruby><ruby>圈<rt>quān</rt></ruby>。</p>
+                                </div>
+                            </div>
+                            <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-start gap-3">
+                                <span class="bg-emerald-600 text-white w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">3</span>
+                                <div>
+                                    <p class="font-bold text-slate-800 text-sm">Step 3: <ruby>身<rt>shēn</rt></ruby><ruby>体<rt>tǐ</rt></ruby><ruby>与<rt>yǔ</rt></ruby><ruby>竹<rt>zhú</rt></ruby><ruby>子<rt>zi</rt></ruby> (Body & Bamboo)</p>
+                                    <p class="text-xs text-slate-500"><ruby>画<rt>huà</rt></ruby><ruby>胖<rt>pàng</rt></ruby><ruby>身<rt>shēn</rt></ruby><ruby>体<rt>tǐ</rt></ruby><ruby>和<rt>hé</rt></ruby><ruby>竹<rt>zhú</rt></ruby><ruby>子<rt>zi</rt></ruby>！</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Question Prompt Box -->
+                    <div class="mt-6 p-4 bg-amber-50 border border-amber-200 rounded-xl">
+                        <p class="font-bold text-amber-900 text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-comments text-amber-600"></i> <ruby>师<rt>shī</rt></ruby><ruby>生<rt>shēng</rt></ruby><ruby>提<rt>tí</rt></ruby><ruby>问<rt>wèn</rt></ruby><ruby>互<rt>hù</rt></ruby><ruby>动<rt>dòng</rt></ruby>：
+                        </p>
+                        <p class="text-amber-800 text-sm mt-1">
+                            “<ruby>熊<rt>xióng</rt></ruby><ruby>猫<rt>māo</rt></ruby><ruby>可<rt>kě</rt></ruby><ruby>爱<rt>ài</rt></ruby><ruby>吗<rt>ma</rt></ruby>？” ➔ 
+                            <ruby>抢<rt>qiǎng</rt></ruby><ruby>答<rt>dá</rt></ruby>：
+                            <span class="font-bold text-emerald-700">“<ruby>熊<rt>xióng</rt></ruby><ruby>猫<rt>māo</rt></ruby><ruby>很<rt>hěn</rt></ruby><ruby>可<rt>kě</rt></ruby><ruby>爱<rt>ài</rt></ruby>！”</span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Drawing Canvas Area -->
+                <div class="md:col-span-7 flex flex-col items-center">
+                    <div class="relative w-full aspect-square max-w-[400px] bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl shadow-inner overflow-hidden mb-3">
+                        <canvas id="pandaCanvas" class="w-full h-full cursor-crosshair"></canvas>
+                    </div>
+
+                    <!-- Canvas Controls -->
+                    <div class="flex flex-wrap justify-center gap-2 w-full">
+                        <button onclick="setBrushColor('#000000')" class="px-3 py-1.5 bg-black text-white rounded-lg text-xs font-semibold hover:opacity-80 transition">
+                            <i class="fa-solid fa-pen"></i> <ruby>黑<rt>hēi</rt></ruby><ruby>色<rt>sè</rt></ruby> (Black)
+                        </button>
+                        <button onclick="setBrushColor('#059669')" class="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-semibold hover:bg-emerald-700 transition">
+                            <i class="fa-solid fa-pen"></i> <ruby>绿<rt>lǜ</rt></ruby><ruby>竹<rt>zhú</rt></ruby><ruby>子<rt>zi</rt></ruby> (Green)
+                        </button>
+                        <button onclick="setBrushColor('#f43f5e')" class="px-3 py-1.5 bg-rose-500 text-white rounded-lg text-xs font-semibold hover:bg-rose-600 transition">
+                            <i class="fa-solid fa-pen"></i> <ruby>粉<rt>fěn</rt></ruby><ruby>腮<rt>sāi</rt></ruby><ruby>红<rt>hóng</rt></ruby> (Pink)
+                        </button>
+                        <button onclick="clearCanvas()" class="px-3 py-1.5 bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold hover:bg-slate-300 transition">
+                            <i class="fa-solid fa-rotate-left"></i> <ruby>清<rt>qīng</rt></ruby><ruby>空<rt>kōng</rt></ruby> (Clear)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: 数一数动物 -->
+        <section id="tab-count" class="tab-content hidden">
+            <div class="bg-white rounded-2xl p-6 shadow-md border border-emerald-100">
+                <div class="text-center max-w-2xl mx-auto mb-6">
+                    <span class="px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs font-semibold">Vocabulary & Numbers</span>
+                    <h2 class="text-2xl font-bold text-slate-800 mt-2">
+                        🔢 <ruby>数<rt>shǔ</rt></ruby><ruby>一<rt>yì</rt></ruby><ruby>数<rt>shǔ</rt></ruby>，<ruby>说<rt>shuō</rt></ruby><ruby>一<rt>yì</rt></ruby><ruby>说<rt>shuō</rt></ruby> (Count & Answer)
+                    </h2>
+                    <p class="text-slate-600 text-sm">
+                        <ruby>观<rt>guān</rt></ruby><ruby>察<rt>chá</rt></ruby><ruby>图<rt>tú</rt></ruby><ruby>片<rt>piàn</rt></ruby>，<ruby>选<rt>xuǎn</rt></ruby><ruby>择<rt>zé</rt></ruby><ruby>正<rt>zhèng</rt></ruby><ruby>确<rt>què</rt></ruby><ruby>的<rt>de</rt></ruby><ruby>数<rt>shù</rt></ruby><ruby>量<rt>liàng</rt></ruby>！
+                    </p>
+                </div>
+
+                <!-- Game Canvas/Display Container -->
+                <div id="count-display" class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-8 min-h-[220px] flex flex-wrap items-center justify-center gap-6 text-6xl shadow-inner mb-6 transition-all">
+                    <!-- Dynamic Items render here -->
+                </div>
+
+                <!-- Options -->
+                <div id="count-question-text" class="text-center font-bold text-xl text-slate-800 mb-4">
+                    <!-- Generated by JS -->
+                </div>
+
+                <div id="count-options" class="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-3xl mx-auto">
+                    <!-- Buttons generated dynamically -->
+                </div>
+
+                <div id="count-feedback" class="mt-4 text-center min-h-[30px] font-bold text-lg"></div>
+            </div>
+        </section>
+
+        <!-- TAB 3: 语法避坑指南 -->
+        <section id="tab-grammar" class="tab-content hidden">
+            <div class="space-y-6">
+                <!-- Structure Banner -->
+                <div class="bg-gradient-to-r from-emerald-600 to-teal-700 text-white rounded-2xl p-6 shadow-md text-center">
+                    <span class="bg-white/20 text-white text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-wider">Core Grammar Formula</span>
+                    <h2 class="text-3xl md:text-4xl font-extrabold mt-3 tracking-wide dark-rt">
+                        <ruby>名<rt>míng</rt></ruby><ruby>词<rt>cí</rt></ruby> + <span class="text-amber-300 underline decoration-wavy decoration-amber-400"><ruby>很<rt>hěn</rt></ruby></span> + <ruby>形<rt>xíng</rt></ruby><ruby>容<rt>róng</rt></ruby><ruby>词<rt>cí</rt></ruby>
+                    </h2>
+                    <p class="text-emerald-100 text-sm md:text-base mt-2">Noun / Pronoun + Very + Adjective</p>
+                </div>
+
+                <!-- Common Mistake Warning Box -->
+                <div class="bg-rose-50 border-2 border-rose-300 rounded-2xl p-6 shadow-md">
+                    <div class="flex items-center gap-3 text-rose-700 font-bold text-xl mb-3">
+                        <i class="fa-solid fa-triangle-exclamation text-2xl animate-bounce"></i>
+                        <span>⚠️ Important Grammar Note! (<ruby>语<rt>yǔ</rt></ruby><ruby>法<rt>fǎ</rt></ruby><ruby>避<rt>bì</rt></ruby><ruby>坑<rt>kēng</rt></ruby><ruby>指<rt>zhǐ</rt></ruby><ruby>南<rt>nán</rt></ruby>)</span>
+                    </div>
+                    <p class="text-slate-700 text-sm leading-relaxed mb-4">
+                        <span class="font-bold text-rose-800">Remember that 是 (shì) is NOT used to link adjectives to nouns.</span> Make sure you use <span class="font-bold text-emerald-700 underline">很 (hěn)</span> and NOT <span class="font-bold text-rose-600 line-through">是 (shì)</span>!
+                    </p>
+
+                    <div class="grid md:grid-cols-2 gap-4 text-center font-bold text-xl">
+                        <div class="bg-emerald-100 border-2 border-emerald-400 text-emerald-900 rounded-xl p-4 flex items-center justify-between shadow-sm">
+                            <span><ruby>我<rt>wǒ</rt></ruby> <span class="text-emerald-700 font-extrabold"><ruby>很<rt>hěn</rt></ruby></span> <ruby>好<rt>hǎo</rt></ruby></span>
+                            <span class="bg-emerald-600 text-white px-3 py-1 rounded-full text-xs md:text-sm">正确 ✅</span>
+                        </div>
+                        <div class="bg-rose-100 border-2 border-rose-400 text-rose-900 rounded-xl p-4 flex items-center justify-between shadow-sm">
+                            <span><ruby>我<rt>wǒ</rt></ruby> <span class="text-rose-600 font-extrabold"><ruby>是<rt>shì</rt></ruby></span> <ruby>好<rt>hǎo</rt></ruby></span>
+                            <span class="bg-rose-600 text-white px-3 py-1 rounded-full text-xs md:text-sm">错误 ❌</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Single Example Cards Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition text-center">
+                        <span class="text-4xl mb-2 block">👧</span>
+                        <h3 class="text-xl font-bold text-emerald-800"><ruby>你<rt>nǐ</rt></ruby><ruby>很<rt>hěn</rt></ruby><ruby>漂<rt>piào</rt></ruby><ruby>亮<rt>liang</rt></ruby></h3>
+                        <p class="text-xs text-slate-400 mt-2">You are very pretty.</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition text-center">
+                        <span class="text-4xl mb-2 block">😴</span>
+                        <h3 class="text-xl font-bold text-emerald-800"><ruby>我<rt>wǒ</rt></ruby><ruby>们<rt>men</rt></ruby><ruby>很<rt>hěn</rt></ruby><ruby>累<rt>lèi</rt></ruby></h3>
+                        <p class="text-xs text-slate-400 mt-2">We are very tired.</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition text-center">
+                        <span class="text-4xl mb-2 block">😄</span>
+                        <h3 class="text-xl font-bold text-emerald-800"><ruby>他<rt>tā</rt></ruby><ruby>很<rt>hěn</rt></ruby><ruby>高<rt>gāo</rt></ruby><ruby>兴<rt>xìng</rt></ruby></h3>
+                        <p class="text-xs text-slate-400 mt-2">He is very happy.</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition text-center">
+                        <span class="text-4xl mb-2 block">👍</span>
+                        <h3 class="text-xl font-bold text-emerald-800"><ruby>我<rt>wǒ</rt></ruby><ruby>很<rt>hěn</rt></ruby><ruby>好<rt>hǎo</rt></ruby></h3>
+                        <p class="text-xs text-slate-400 mt-2">I am very fine.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: 快速对对碰 PK 赛 -->
+        <section id="tab-match" class="tab-content hidden">
+            <div class="bg-white rounded-2xl p-6 shadow-md border border-emerald-100">
+                <div class="flex flex-wrap justify-between items-center mb-6 border-b pb-4">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-800">
+                            ⚔️ <ruby>快<rt>kuài</rt></ruby><ruby>速<rt>sù</rt></ruby><ruby>对<rt>duì</rt></ruby><ruby>对<rt>duì</rt></ruby><ruby>碰<rt>pèng</rt></ruby> (Adjective Matching)
+                        </h2>
+                        <p class="text-slate-500 text-xs mt-0.5">Team A vs Team B - Choose the right adjective!</p>
+                    </div>
+
+                    <!-- Team Scoreboard -->
+                    <div class="flex items-center gap-4 mt-3 sm:mt-0">
+                        <div class="bg-blue-50 border border-blue-200 px-4 py-2 rounded-xl text-center">
+                            <p class="text-xs text-blue-600 font-bold">Team A</p>
+                            <p id="score-team-a" class="text-2xl font-black text-blue-700">0</p>
+                        </div>
+                        <span class="font-bold text-slate-300">VS</span>
+                        <div class="bg-red-50 border border-red-200 px-4 py-2 rounded-xl text-center">
+                            <p class="text-xs text-red-600 font-bold">Team B</p>
+                            <p id="score-team-b" class="text-2xl font-black text-red-700">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Match Display Area -->
+                <div class="max-w-xl mx-auto bg-slate-50 rounded-2xl p-6 border-2 border-slate-200 text-center shadow-inner relative overflow-hidden mb-6">
+                    <div id="match-subject-icon" class="text-7xl mb-3">🐫</div>
+                    <div id="match-subject-text" class="text-3xl font-extrabold text-slate-800 mb-1">
+                        <!-- JS injected ruby -->
+                    </div>
+                    <p id="match-prompt" class="text-slate-500 text-sm font-semibold mt-2">
+                        <ruby>请<rt>qǐng</rt></ruby><ruby>选<rt>xuǎn</rt></ruby><ruby>择<rt>zé</rt></ruby><ruby>手<rt>shǒu</rt></ruby><ruby>速<rt>sù</rt></ruby><ruby>最<rt>zuì</rt></ruby><ruby>快<rt>kuài</rt></ruby><ruby>的<rt>de</rt></ruby><ruby>形<rt>xíng</rt></ruby><ruby>容<rt>róng</rt></ruby><ruby>词<rt>cí</rt></ruby>：
+                    </p>
+                </div>
+
+                <!-- Choices -->
+                <div id="match-choices" class="grid grid-cols-2 md:grid-cols-3 gap-4 max-w-2xl mx-auto">
+                    <!-- Dynamic Buttons -->
+                </div>
+
+                <!-- Reward / Award Buttons for Teams -->
+                <div class="flex justify-center gap-4 mt-8 pt-4 border-t border-slate-100">
+                    <button onclick="addTeamScore('A')" class="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-700 transition">
+                        +1 Point Team A
+                    </button>
+                    <button onclick="addTeamScore('B')" class="px-4 py-2 bg-red-600 text-white rounded-xl text-xs font-bold hover:bg-red-700 transition">
+                        +1 Point Team B
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 5: 知识问答闯关 (Rewards) -->
+        <section id="tab-quiz" class="tab-content hidden">
+            <div class="bg-white rounded-2xl p-6 shadow-md border border-emerald-100 max-w-3xl mx-auto">
+                <!-- Quiz Header -->
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <span class="text-xs font-semibold text-emerald-600 bg-emerald-100 px-3 py-1 rounded-full">Interactive Quiz</span>
+                        <h2 class="text-2xl font-bold text-slate-800 mt-1">
+                            🏆 <ruby>问<rt>wèn</rt></ruby><ruby>答<rt>dá</rt></ruby><ruby>闯<rt>chuǎng</rt></ruby><ruby>关<rt>guān</rt></ruby> (Earn Panda Badges)
+                        </h2>
+                    </div>
+                    <div class="text-right">
+                        <span id="quiz-progress-text" class="text-sm font-bold text-slate-500"><ruby>关<rt>guān</rt></ruby><ruby>卡<rt>qiǎ</rt></ruby> 1 / 4</span>
+                    </div>
+                </div>
+
+                <!-- Quiz Card Container -->
+                <div id="quiz-card" class="bg-gradient-to-b from-emerald-50 to-white rounded-2xl p-6 border border-emerald-200 text-center shadow-sm relative">
+                    <div id="quiz-badge" class="inline-block px-3 py-1 bg-amber-400 text-amber-950 font-bold text-xs rounded-full mb-3 shadow-sm">
+                        <!-- Badge ruby -->
+                    </div>
+
+                    <div id="quiz-image" class="text-8xl my-3">👩‍🦱</div>
+                    <h3 id="quiz-prompt" class="text-xl font-bold text-slate-800 mb-1">
+                        <!-- Prompt ruby -->
+                    </h3>
+                    <p id="quiz-subtext" class="text-slate-500 text-sm mb-6">
+                        <ruby>请<rt>qǐng</rt></ruby><ruby>选<rt>xuǎn</rt></ruby><ruby>择<rt>zé</rt></ruby><ruby>正<rt>zhèng</rt></ruby><ruby>确<rt>què</rt></ruby><ruby>的<rt>de</rt></ruby><ruby>句<rt>jù</rt></ruby><ruby>子<rt>zi</rt></ruby>：
+                    </p>
+
+                    <!-- Options Grid -->
+                    <div id="quiz-options" class="space-y-3 max-w-md mx-auto">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+
+                <!-- Quiz Result Footer -->
+                <div id="quiz-result-box" class="mt-6 text-center hidden">
+                    <button onclick="nextQuizQuestion()" id="btn-next-quiz" class="px-6 py-3 bg-emerald-600 text-white rounded-xl font-bold shadow-lg hover:bg-emerald-700 transition flex items-center gap-2 mx-auto">
+                        <ruby>下<rt>xià</rt></ruby><ruby>一<rt>yì</rt></ruby><ruby>关<rt>guān</rt></ruby> <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-400">
+        <p>第十一课《熊猫很可爱》- 沙特阿拉伯七年级汉语互动课堂网页</p>
+    </footer>
+
+    <!-- JavaScript Game Logic -->
+    <script>
+        // --- Helper function to convert Chinese string to Ruby elements ---
+        const pinyinDict = {
+            '只': 'zhī', '熊猫': 'xióngmāo', '猫': 'māo', '根': 'gēn', '竹子': 'zhúzi', '骆驼': 'luòtuo',
+            '大': 'dà', '小': 'xiǎo', '可爱': 'kě\'ài', '漂亮': 'piàoliang', '高': 'gāo', '累': 'lèi', '坏': 'huài',
+            '妈妈': 'māma', '请问': 'qǐngwèn', '图片': 'túpiàn', '里': 'lǐ', '有': 'yǒu', '多': 'duō', '少': 'shǎo',
+            '一': 'yī', '两': 'liǎng', '三': 'sān', '四': 'sì', '五': 'wǔ', '六': 'liù',
+            '看图造句': 'kàn tú zào jù', '对比猜谜': 'duì bǐ cāi mí', '反义表达': 'fǎn yì biǎo dá', '纠错大师': 'jiū cuò dà shī',
+            '提示': 'tíshì', '正确': 'zhèngquè', '错误': 'cuòwù', '应说': 'yīng shuō'
+        };
+
+        function makeRubyStr(str) {
+            // Helper for simple text rendering with Ruby where available
+            let html = '';
+            for (let char of str) {
+                if (/[\u4e00-\u9fa5]/.test(char)) {
+                    html += `<ruby>${char}<rt></rt></ruby>`;
+                } else {
+                    html += char;
+                }
+            }
+            return html;
+        }
+
+        // --- Tab Switching Logic ---
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(el => {
+                el.classList.remove('tab-active');
+                el.classList.add('hover:bg-emerald-700/50');
+            });
+
+            document.getElementById(tabId).classList.remove('hidden');
+            const activeBtn = document.getElementById('btn-' + tabId);
+            activeBtn.classList.add('tab-active');
+
+            if (tabId === 'tab-draw') initCanvas();
+            if (tabId === 'tab-count') startCountGame();
+            if (tabId === 'tab-match') startMatchGame();
+            if (tabId === 'tab-quiz') loadQuizQuestion();
+        }
+
+        // --- Reward Star Logic ---
+        let totalStars = 0;
+        function addStar(count = 1) {
+            totalStars += count;
+            document.getElementById('star-count').innerText = totalStars;
+            confetti({
+                particleCount: 50 * count,
+                spread: 60,
+                origin: { y: 0.7 }
+            });
+        }
+
+        // --- TAB 1: Canvas Drawing Logic ---
+        let canvas, ctx, isDrawing = false;
+        let currentColor = '#000000';
+
+        function initCanvas() {
+            canvas = document.getElementById('pandaCanvas');
+            if (!canvas) return;
+            ctx = canvas.getContext('2d');
+
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+
+            ctx.lineWidth = 4;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = currentColor;
+
+            canvas.addEventListener('mousedown', startDraw);
+            canvas.addEventListener('mousemove', draw);
+            canvas.addEventListener('mouseup', stopDraw);
+            canvas.addEventListener('mouseleave', stopDraw);
+
+            canvas.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                startDraw(e.touches[0]);
+            });
+            canvas.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                draw(e.touches[0]);
+            });
+            canvas.addEventListener('touchend', stopDraw);
+        }
+
+        function setBrushColor(color) {
+            currentColor = color;
+            if (ctx) ctx.strokeStyle = color;
+        }
+
+        function clearCanvas() {
+            if (ctx && canvas) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        function startDraw(e) {
+            isDrawing = true;
+            const rect = canvas.getBoundingClientRect();
+            ctx.beginPath();
+            ctx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            const rect = canvas.getBoundingClientRect();
+            ctx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
+            ctx.stroke();
+        }
+
+        function stopDraw() {
+            isDrawing = false;
+        }
+
+        // --- TAB 2: Counting Game ---
+        const countData = [
+            { icon: '🐼', rubyName: '<ruby>只<rt>zhī</rt></ruby><ruby>熊<rt>xióng</rt></ruby><ruby>猫<rt>māo</rt></ruby>', target: 3 },
+            { icon: '🐱', rubyName: '<ruby>只<rt>zhī</rt></ruby><ruby>猫<rt>māo</rt></ruby>', target: 5 },
+            { icon: '🎋', rubyName: '<ruby>根<rt>gēn</rt></ruby><ruby>竹<rt>zhú</rt></ruby><ruby>子<rt>zi</rt></ruby>', target: 4 },
+            { icon: '🐫', rubyName: '<ruby>只<rt>zhī</rt></ruby><ruby>骆<rt>luò</rt></ruby><ruby>驼<rt>tuo</rt></ruby>', target: 2 }
+        ];
+        let currentCountIdx = 0;
+
+        function startCountGame() {
+            const data = countData[currentCountIdx];
+            const container = document.getElementById('count-display');
+            container.innerHTML = '';
+
+            for (let i = 0; i < data.target; i++) {
+                const span = document.createElement('span');
+                span.innerText = data.icon;
+                span.className = 'bounce-in';
+                container.appendChild(span);
+            }
+
+            document.getElementById('count-question-text').innerHTML = `
+                <ruby>图<rt>tú</rt></ruby><ruby>片<rt>piàn</rt></ruby><ruby>里<rt>lǐ</rt></ruby><ruby>有<rt>yǒu</rt></ruby><ruby>多<rt>duō</rt></ruby><ruby>少<rt>shǎo</rt></ruby>${data.rubyName}？
+            `;
+
+            const optionsBox = document.getElementById('count-options');
+            optionsBox.innerHTML = '';
+            document.getElementById('count-feedback').innerText = '';
+
+            const choices = [data.target, data.target + 1, Math.max(1, data.target - 1), data.target + 2].sort(() => Math.random() - 0.5);
+
+            choices.forEach(num => {
+                const btn = document.createElement('button');
+                btn.className = 'p-3 bg-emerald-50 border-2 border-emerald-300 hover:bg-emerald-600 hover:text-white rounded-xl font-extrabold text-lg transition text-emerald-800 shadow-sm';
+                btn.innerHTML = `${num} ${data.rubyName}`;
+                btn.onclick = () => checkCountAnswer(num, data.target, btn);
+                optionsBox.appendChild(btn);
+            });
+        }
+
+        function checkCountAnswer(selected, correct, btn) {
+            const feedback = document.getElementById('count-feedback');
+            if (selected === correct) {
+                feedback.className = 'mt-4 text-center font-bold text-lg text-emerald-600';
+                feedback.innerHTML = '✅ <ruby>回<rt>huí</rt></ruby><ruby>答<rt>dá</rt></ruby><ruby>正<rt>zhèng</rt></ruby><ruby>确<rt>què</rt></ruby>！(Correct!)';
+                addStar(1);
+
+                setTimeout(() => {
+                    currentCountIdx = (currentCountIdx + 1) % countData.length;
+                    startCountGame();
+                }, 1200);
+            } else {
+                feedback.className = 'mt-4 text-center font-bold text-lg text-rose-600 shake';
+                feedback.innerHTML = '❌ <ruby>再<rt>zài</rt></ruby><ruby>试<rt>shì</rt></ruby><ruby>一<rt>yí</rt></ruby><ruby>次<rt>cì</rt></ruby>！(Try again!)';
+            }
+        }
+
+        // --- TAB 4: Adjective Match Game ---
+        let scoreA = 0, scoreB = 0;
+        const matchQuestions = [
+            { icon: '🐫', rubyName: '<ruby>骆<rt>luò</rt></ruby><ruby>驼<rt>tuo</rt></ruby>', correct: '<ruby>大<rt>dà</rt></ruby>', wrong: ['<ruby>小<rt>xiǎo</rt></ruby>', '<ruby>可<rt>kě</rt></ruby><ruby>爱<rt>ài</rt></ruby>'] },
+            { icon: '🐱', rubyName: '<ruby>小<rt>xiǎo</rt></ruby><ruby>猫<rt>māo</rt></ruby>', correct: '<ruby>小<rt>xiǎo</rt></ruby>', wrong: ['<ruby>大<rt>dà</rt></ruby>', '<ruby>高<rt>gāo</rt></ruby>'] },
+            { icon: '🐼', rubyName: '<ruby>熊<rt>xióng</rt></ruby><ruby>猫<rt>māo</rt></ruby>', correct: '<ruby>可<rt>kě</rt></ruby><ruby>爱<rt>ài</rt></ruby>', wrong: ['<ruby>累<rt>lèi</rt></ruby>', '<ruby>坏<rt>huài</rt></ruby>'] },
+            { icon: '👩', rubyName: '<ruby>妈<rt>mā</rt></ruby><ruby>妈<rt>ma</rt></ruby>', correct: '<ruby>漂<rt>piào</rt></ruby><ruby>亮<rt>liang</rt></ruby>', wrong: ['<ruby>小<rt>xiǎo</rt></ruby>', '<ruby>大<rt>dà</rt></ruby>'] }
+        ];
+        let matchIdx = 0;
+
+        function startMatchGame() {
+            const q = matchQuestions[matchIdx];
+            document.getElementById('match-subject-icon').innerText = q.icon;
+            document.getElementById('match-subject-text').innerHTML = q.rubyName;
+
+            const choicesBox = document.getElementById('match-choices');
+            choicesBox.innerHTML = '';
+
+            const allChoices = [q.correct, ...q.wrong].sort(() => Math.random() - 0.5);
+
+            allChoices.forEach(choice => {
+                const btn = document.createElement('button');
+                btn.className = 'p-4 bg-white border-2 border-slate-300 hover:border-emerald-500 hover:bg-emerald-50 text-slate-800 rounded-xl font-extrabold text-xl transition shadow-sm';
+                btn.innerHTML = choice;
+                btn.onclick = () => checkMatchChoice(choice === q.correct, btn);
+                choicesBox.appendChild(btn);
+            });
+        }
+
+        function checkMatchChoice(isCorrect, btn) {
+            if (isCorrect) {
+                btn.className = 'p-4 bg-emerald-600 text-white rounded-xl font-extrabold text-xl transition shadow-md';
+                addStar(1);
+                setTimeout(() => {
+                    matchIdx = (matchIdx + 1) % matchQuestions.length;
+                    startMatchGame();
+                }, 1000);
+            } else {
+                btn.classList.add('shake', 'bg-rose-100', 'border-rose-400');
+            }
+        }
+
+        function addTeamScore(team) {
+            if (team === 'A') {
+                scoreA++;
+                document.getElementById('score-team-a').innerText = scoreA;
+            } else {
+                scoreB++;
+                document.getElementById('score-team-b').innerText = scoreB;
+            }
+            confetti({ particleCount: 30, spread: 50 });
+        }
+
+        // --- TAB 5: Quiz Logic ---
+        const quizList = [
+            {
+                badge: '<ruby>第<rt>dì</rt></ruby><ruby>一<rt>yī</rt></ruby><ruby>关<rt>guān</rt></ruby>：<ruby>看<rt>kàn</rt></ruby><ruby>图<rt>tú</rt></ruby><ruby>造<rt>zào</rt></ruby><ruby>句<rt>jù</rt></ruby>',
+                image: '👩‍🦱',
+                prompt: '<ruby>提<rt>tí</rt></ruby><ruby>示<rt>shì</rt></ruby>：<ruby>妈<rt>mā</rt></ruby><ruby>妈<rt>ma</rt></ruby> / <ruby>漂<rt>piào</rt></ruby><ruby>亮<rt>liang</rt></ruby>',
+                options: [
+                    { text: '<ruby>妈<rt>mā</rt></ruby><ruby>妈<rt>ma</rt></ruby><ruby>很<rt>hěn</rt></ruby><ruby>漂<rt>piào</rt></ruby><ruby>亮<rt>liang</rt></ruby>。', correct: true },
+                    { text: '<ruby>妈<rt>mā</rt></ruby><ruby>妈<rt>ma</rt></ruby><ruby>是<rt>shì</rt></ruby><ruby>漂<rt>piào</rt></ruby><ruby>亮<rt>liang</rt></ruby>。', correct: false },
+                    { text: '<ruby>妈<rt>mā</rt></ruby><ruby>妈<rt>ma</rt></ruby><ruby>很<rt>hěn</rt></ruby><ruby>小<rt>xiǎo</rt></ruby>。', correct: false }
+                ]
+            },
+            {
+                badge: '<ruby>第<rt>dì</rt></ruby><ruby>二<rt>èr</rt></ruby><ruby>关<rt>guān</rt></ruby>：<ruby>对<rt>duì</rt></ruby><ruby>比<rt>bǐ</rt></ruby><ruby>猜<rt>cāi</rt></ruby><ruby>谜<rt>mí</rt></ruby>',
+                image: '🐫',
+                prompt: '<ruby>提<rt>tí</rt></ruby><ruby>示<rt>shì</rt></ruby>：<ruby>骆<rt>luò</rt></ruby><ruby>驼<rt>tuo</rt></ruby> / <ruby>大<rt>dà</rt></ruby>',
+                options: [
+                    { text: '<ruby>骆<rt>luò</rt></ruby><ruby>驼<rt>tuo</rt></ruby><ruby>很<rt>hěn</rt></ruby><ruby>大<rt>dà</rt></ruby>。', correct: true },
+                    { text: '<ruby>骆<rt>luò</rt></ruby><ruby>驼<rt>tuo</rt></ruby><ruby>是<rt>shì</rt></ruby><ruby>大<rt>dà</rt></ruby>。', correct: false },
+                    { text: '<ruby>骆<rt>luò</rt></ruby><ruby>驼<rt>tuo</rt></ruby><ruby>很<rt>hěn</rt></ruby><ruby>小<rt>xiǎo</rt></ruby>。', correct: false }
+                ]
+            },
+            {
+                badge: '<ruby>第<rt>dì</rt></ruby><ruby>三<rt>sān</rt></ruby><ruby>关<rt>guān</rt></ruby>：<ruby>反<rt>fǎn</rt></ruby><ruby>义<rt>yì</rt></ruby><ruby>表<rt>biǎo</rt></ruby><ruby>达<rt>dá</rt></ruby>',
+                image: '🐱',
+                prompt: '<ruby>提<rt>tí</rt></ruby><ruby>示<rt>shì</rt></ruby>：<ruby>猫<rt>māo</rt></ruby> / <ruby>小<rt>xiǎo</rt></ruby>',
+                options: [
+                    { text: '<ruby>猫<rt>māo</rt></ruby><ruby>很<rt>hěn</rt></ruby><ruby>小<rt>xiǎo</rt></ruby>。', correct: true },
+                    { text: '<ruby>猫<rt>māo</rt></ruby><ruby>是<rt>shì</rt></ruby><ruby>小<rt>xiǎo</rt></ruby>。', correct: false },
+                    { text: '<ruby>猫<rt>māo</rt></ruby><ruby>不<rt>bù</rt></ruby><ruby>是<rt>shì</rt></ruby>。', correct: false }
+                ]
+            },
+            {
+                badge: '<ruby>第<rt>dì</rt></ruby><ruby>四<rt>sì</rt></ruby><ruby>关<rt>guān</rt></ruby>：<ruby>纠<rt>jiū</rt></ruby><ruby>错<rt>cuò</rt></ruby><ruby>大<rt>dà</rt></ruby><ruby>师<rt>shī</rt></ruby> 🏆',
+                image: '⚠️',
+                prompt: '<ruby>判<rt>pàn</rt></ruby><ruby>断<rt>duàn</rt></ruby>：“<ruby>猫<rt>māo</rt></ruby><ruby>是<rt>shì</rt></ruby><ruby>小<rt>xiǎo</rt></ruby>。”',
+                options: [
+                    { text: '<ruby>错<rt>cuò</rt></ruby><ruby>误<rt>wù</rt></ruby> ❌ (<ruby>应<rt>yīng</rt></ruby><ruby>说<rt>shuō</rt></ruby>：<ruby>猫<rt>māo</rt></ruby><ruby>很<rt>hěn</rt></ruby><ruby>小<rt>xiǎo</rt></ruby>)', correct: true },
+                    { text: '<ruby>正<rt>zhèng</rt></ruby><ruby>确<rt>què</rt></ruby> ✅', correct: false }
+                ]
+            }
+        ];
+        let currentQuizIdx = 0;
+
+        function loadQuizQuestion() {
+            const q = quizList[currentQuizIdx];
+            document.getElementById('quiz-progress-text').innerHTML = `<ruby>关<rt>guān</rt></ruby><ruby>卡<rt>qiǎ</rt></ruby> ${currentQuizIdx + 1} / ${quizList.length}`;
+            document.getElementById('quiz-badge').innerHTML = q.badge;
+            document.getElementById('quiz-image').innerText = q.image;
+            document.getElementById('quiz-prompt').innerHTML = q.prompt;
+
+            const optsContainer = document.getElementById('quiz-options');
+            optsContainer.innerHTML = '';
+            document.getElementById('quiz-result-box').classList.add('hidden');
+
+            q.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full p-4 bg-white border-2 border-emerald-200 hover:bg-emerald-50 rounded-xl font-bold text-slate-800 transition text-left flex justify-between items-center shadow-sm text-lg';
+                btn.innerHTML = `<span>${opt.text}</span> <i class="fa-regular fa-circle text-slate-300"></i>`;
+                btn.onclick = () => selectQuizOption(opt.correct, btn);
+                optsContainer.appendChild(btn);
+            });
+        }
+
+        function selectQuizOption(isCorrect, btn) {
+            if (isCorrect) {
+                btn.className = 'w-full p-4 bg-emerald-600 text-white rounded-xl font-bold transition text-left flex justify-between items-center shadow-md text-lg';
+                btn.innerHTML += `<i class="fa-solid fa-circle-check"></i>`;
+                addStar(2);
+                document.getElementById('quiz-result-box').classList.remove('hidden');
+            } else {
+                btn.classList.add('shake', 'bg-rose-100', 'border-rose-400', 'text-rose-900');
+            }
+        }
+
+        function nextQuizQuestion() {
+            currentQuizIdx++;
+            if (currentQuizIdx < quizList.length) {
+                loadQuizQuestion();
+            } else {
+                document.getElementById('quiz-card').innerHTML = `
+                    <div class="py-8">
+                        <div class="text-7xl mb-4">🎉</div>
+                        <h3 class="text-3xl font-extrabold text-emerald-800 mb-2">
+                            <ruby>恭<rt>gōng</rt></ruby><ruby>喜<rt>xǐ</rt></ruby><ruby>通<rt>tōng</rt></ruby><ruby>关<rt>guān</rt></ruby>！
+                        </h3>
+                        <p class="text-slate-600">Excellent! You mastered Chinese adjectives and "hěn"!</p>
+                        <button onclick="currentQuizIdx=0; loadQuizQuestion();" class="mt-6 px-6 py-2 bg-emerald-600 text-white font-bold rounded-xl shadow-md hover:bg-emerald-700 transition">
+                            <ruby>再<rt>zài</rt></ruby><ruby>玩<rt>wán</rt></ruby><ruby>一<rt>yì</rt></ruby><ruby>次<rt>cì</rt></ruby> (Play Again)
+                        </button>
+                    </div>
+                `;
+                document.getElementById('quiz-result-box').classList.add('hidden');
+                confetti({ particleCount: 150, spread: 90 });
+            }
+        }
+
+        window.onload = function() {
+            initCanvas();
+        };
+    </script>
+</body>
+</html>
